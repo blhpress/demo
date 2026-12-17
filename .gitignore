@@ -1,0 +1,19 @@
+# Project-local build scratch, browser captures, and document proofs
+/.demo-work/
+/.checklist/
+
+# Dependencies and generated caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+~$*
+*.log
+
+# Local secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
