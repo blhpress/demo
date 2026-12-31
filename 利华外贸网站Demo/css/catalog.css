@@ -84,7 +84,9 @@
 @keyframes mc-rotate { to { transform:rotate(360deg) } }
 @media(prefers-reduced-motion:reduce){.mc-wait { animation:none; }}
 .mc-mobile { display:none; }
-.md-mobile { display:contents; }
+.mc-grid .card-inner:has(.card-press) h3 { margin-bottom:7px; }
+.card-press { display:flex; flex-wrap:wrap; gap:3px 14px; margin-bottom:13px; color:var(--secondary); font-size:13px; font-variant-numeric:tabular-nums; }
+.card-press > span { overflow-wrap:anywhere; }
 .mc-dialog, .md-view { color:#172b3d; border:0; padding:0; background:white; }
 .mc-dialog::backdrop, .md-view::backdrop { background:rgb(6 26 45 / 64%); }
 html:has(.mc-dialog[open], .md-view[open]) { overflow:hidden; }
@@ -108,10 +110,18 @@ html:has(.mc-dialog[open], .md-view[open]) { overflow:hidden; }
 .md-actions .mc-outline { flex-grow:0; }
 .md-note { margin:15px 0 0; font-size:15px; color:var(--secondary); }
 .md-data h2 { font-size:20px; }
+.md-purchase { margin-bottom:26px; }
+.md-purchase small { display:inline-block; margin-left:6px; color:var(--secondary); font-size:12px; font-weight:400; letter-spacing:0; }
 .md-list { margin:14px 0 0; border-top:1px solid var(--line); }
 .md-list div { display:flex; justify-content:space-between; gap:14px; padding:10px 0; border-bottom:1px solid var(--line); font-size:15px; }
 .md-list dt { color:var(--secondary); flex:none; }
 .md-list dd { margin:0; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; }
+.md-equipment { margin-top:36px; border-top:1px solid var(--line); padding-top:26px; }
+.md-equipment > div { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:22px 32px; margin-top:22px; }
+.md-equipment h3 { font-size:17px; color:var(--mc-navy); line-height:1.4; }
+.md-equipment ul { margin:10px 0 0; padding-left:20px; font-size:15px; }
+.md-equipment li + li { margin-top:6px; }
+.md-equipment li::marker { color:var(--blue); }
 .md-config { display:grid; grid-template-columns:1fr 2.25fr; gap:24px; margin-top:45px; border-top:1px solid var(--line); padding-top:30px; }
 .md-config p + p { margin-top:10px; }
 .md-config p { line-height:1.6; max-width:72ch; }
@@ -180,8 +190,7 @@ html:has(.mc-dialog[open], .md-view[open]) { overflow:hidden; }
   .md-layout { gap:16px; }
   .md-heading h1 { margin:9px 0 5px; }
   .md-actions { margin:0; }
-  .md-actions:has(.mc-outline), .md-note { margin-bottom:20px; }
-  .md-actions .mc-btn { width:100%; }
+  .md-note { margin-bottom:20px; }
   .md-list div { padding-block:11px; font-size:14px; }
   .md-prev { left:7px; }
   .md-next { right:7px; }
@@ -189,8 +198,15 @@ html:has(.mc-dialog[open], .md-view[open]) { overflow:hidden; }
   .md-stage .md-counter { left:9px; bottom:10px; }
   .md-view { width:calc(100% - 16px); }
   .md-enlarged { height:65vh; }
-  .md-mobile { display:block; position:fixed; z-index:20; bottom:0; left:0; right:0; border-top:1px solid var(--line); box-shadow:0 -3px 10px #123b610e; background:white; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
-  .md-mobile .mc-btn { width:100%; min-height:48px; }
-  .md:has(#machine-form:not([hidden])) .md-mobile, body:has(input:focus,textarea:focus,select:focus,dialog[open]) .md-mobile { display:none; }
+  .md-actions { flex-wrap:nowrap; gap:8px; position:fixed; z-index:20; bottom:0; left:0; right:0; border-top:1px solid var(--line); box-shadow:0 -3px 10px #123b610e; background:white; padding:10px 16px calc(10px + env(safe-area-inset-bottom)); }
+  .md-actions .mc-btn { flex:1 1 auto; min-height:48px; padding:8px; gap:6px; }
+  .md-actions .mc-outline { flex-grow:0; }
+  .md:has(#machine-form:not([hidden])) .md-actions, body:has(input:focus,textarea:focus,select:focus,dialog[open]) .md-actions { display:none; }
+  body:has(.md #machine-form[hidden]) .toast { bottom:calc(82px + env(safe-area-inset-bottom)); }
+  html:has(.md) { scroll-padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
   body:has(.md #machine-form[hidden]) { padding-bottom:calc(70px + env(safe-area-inset-bottom)); }
+}
+@media(max-width:359px) {
+  .md-actions .mc-btn { font-size:14px; }
+  .md-actions:has(.mc-outline) [data-inquire] svg { display:none; }
 }

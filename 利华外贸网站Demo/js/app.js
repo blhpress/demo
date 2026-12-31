@@ -6,7 +6,7 @@ const urlNow=()=>location.hash||'#/';
 let ctrl;
 const guideGroups=[
  ['英文网站',[['/','首页'],['/machinery','设备目录'],['/machinery?type=offset','胶印机'],['/machinery?type=postpress','印后设备'],['/parts','配件咨询'],['/services','服务'],['/about','公司与团队'],['/contact?intent=general','联系我们'],['/contact?intent=find','委托找机'],['/privacy','隐私说明']]],
- ['库存与询价演示',[['/machinery?q=XL106','同型号两台机器'],['/machinery/DEMO-A','在售 · 询价'],['/machinery/DEMO-B','预订 · 候补'],['/machinery/DEMO-C','已售 · 寻找同款'],['/machinery/LH-2606','印后设备详情'],['/contact?intent=service&service=Machine%20Inspection','验机服务咨询'],['/machinery?page=2','第二页'],['/machinery?q=XL106&from=2018','保留年份筛选'],['/machinery?q=DEMO-A&from=2018','无结果 · 转找机'],['/machinery?demo=loading','加载中'],['/machinery?demo=error','加载失败 · 重试'],['/machinery/NOT-FOUND','无效链接']]],
+ ['库存与询价演示',[[ '/machinery/'+encodeURIComponent(L.showcase.code),'实机预览 · XL75-6+L'],['/machinery?q=XL106','同型号两台机器'],['/machinery/DEMO-A','在售 · 询价'],['/machinery/DEMO-B','预订 · 候补'],['/machinery/DEMO-C','已售 · 寻找同款'],['/machinery/LH-2606','印后设备详情'],['/contact?intent=service&service=Machine%20Inspection','验机服务咨询'],['/machinery?page=2','第二页'],['/machinery?q=XL106&from=2018','保留年份筛选'],['/machinery?q=DEMO-A&from=2018','无结果 · 转找机'],['/machinery?demo=loading','加载中'],['/machinery?demo=error','加载失败 · 重试'],['/machinery/NOT-FOUND','无效链接']]],
  ['中文管理后台',[['/admin','登录与工作台'],['/admin/machines','设备管理'],['/admin/inquiries','询盘与跟进'],['/admin/pages','网站内容'],['/admin/notices','内部通知'],['/admin/settings','站点设置'],['/admin/users','员工账号'],['/admin/logs','审计日志']]],
  ['后台操作示例',[['/admin/machines/new','新增设备'],['/admin/machines/stock-0','修改在售设备'],['/admin/machines/stock-17','查看已售设备'],['/admin/inquiries/LH-20261215-A9K2HR3L','询盘详情与跟进'],['/admin/inquiries?intent=waitlist','查找候补名单'],['/admin/inquiries?stage=closed','已关闭询盘'],['/admin/pages/home','首页与推荐顺序'],['/admin/pages/services','编辑服务'],['/admin/pages/about','编辑公司与现场图片'],['/admin/pages/parts','编辑配件说明'],['/admin/pages/privacy','编辑隐私说明与版本']]]
 ];
@@ -21,7 +21,7 @@ function guide(){
 }
 function credits(){
  return `<div class="wrap guide" lang="zh-CN">${L.crumb([['LIHUA','/'],['演示导航','/demo'],['素材来源']])}
- <h1>演示图片与图标来源</h1><p>照片取自下列公开网页，只供内部评估页面。各图权利归原作者或持有人所有，未核验商业授权。它们用于表示机型及行业场景，可能来自不同现场，不代表利华的设备、员工、库存或服务承诺。对外发布前请换成获授权的利华实拍。标志依所提供宣传材料作示意重绘。</p>
+ <h1>演示图片与图标来源</h1><p>XL75-6+L 的两张照片及参数由客户提供，仅限内部评审，库存状态未确认。其余照片取自下列公开网页，只供内部评估页面。各图权利归原作者或持有人所有，未核验商业授权。它们用于表示机型及行业场景，可能来自不同现场，不代表利华的设备、员工、库存或服务承诺。对外发布前请换成获授权的利华实拍。标志依所提供宣传材料作示意重绘。</p>
  <p><a href="https://www.youtube.com/watch?v=YhSYQb3DWNM" target="_blank" rel="noopener noreferrer">海德堡 XL 106 机型介绍</a> 由 HEIDELBERG 发布，仅供机型参考，需联网观看。图标采用 <a href="https://tabler.io/icons" target="_blank" rel="noopener noreferrer">Tabler Icons</a>，遵循 MIT 许可。</p>
  <div class="source-gallery">${L.credits.map(([file,t,url])=>`<a href="${e(url)}" target="_blank" rel="noopener"><img src="${e(file)}" loading="lazy" alt=""><span>${e(t)}<small>${e(new URL(url).hostname)} ${i('external-link',14)}</small></span></a>`).join('')}</div></div>`;
 }
@@ -44,8 +44,8 @@ function render(redraw=false){
  if(/^\/machinery\/[^/]+$/.test(L.path)){
    let code=L.path.split('/').pop();
    try{code=decodeURIComponent(code)}catch{}
-   const machine=L.db.machines.find(m=>m.published&&m.code===code);
-   if(machine){title=machine.title+' | '+machine.code;tmpl=()=>L.detail(machine);bind=L.bindCatalog}
+   const machine=L.buyerMachines(L.db).find(m=>m.published&&m.code===code);
+   if(machine){title=machine.status==='preview'?machine.title:machine.title+' | '+machine.code;tmpl=()=>L.detail(machine);bind=L.bindCatalog}
  }
  if(adm){title='管理后台';tmpl=L.admin;bind=L.bindAdmin}
  document.title=title+' | LIHUA';

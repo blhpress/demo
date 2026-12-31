@@ -31,6 +31,13 @@
 .iq-field small,.iq-check small,.iq-remaining { color:var(--muted); font-weight:400; font-size:12px }
 .iq-required { color:#a63427; font-style:normal }
 .iq-field input,.iq-field textarea { display:block; border:1px solid #afbfcd; background:#fff; padding:10px 12px; border-radius:5px; min-height:46px; width:100%; max-width:100%; font:inherit; line-height:1.5; color:var(--ink); scroll-margin-block:126px; box-shadow:none }
+.iq-quick { display:flex; flex-wrap:wrap; gap:6px; margin:9px 0 10px; }
+.iq-quick button { display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:7px 11px; border:1px solid #bdcfdd; border-radius:5px; color:var(--blue); font-size:14px; font-weight:600; }
+.iq-quick button::before { content:'+'; width:14px; font-size:17px; line-height:1; }
+.iq-quick button:hover { background:var(--pale); }
+.iq-quick button[aria-pressed=true] { color:var(--navy); background:#eaf3fb; border-color:var(--blue); }
+.iq-quick button[aria-pressed=true]::before { content:'✓'; font-size:14px; }
+@media(max-width:767px) { .iq-quick button { min-height:44px; padding-inline:8px; } }
 .iq-field textarea { resize:vertical; min-height:122px }
 .iq-field input::placeholder,.iq-field textarea::placeholder { color:#697d8c; opacity:1 }
 .iq-field input:focus,.iq-field textarea:focus { border-color:var(--blue); outline:3px solid #155c9124 }

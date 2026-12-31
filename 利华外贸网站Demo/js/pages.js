@@ -45,7 +45,7 @@ const serviceLink=s=>L.url('/contact',{intent:'service',service:s.title});
 const paragraphs=txt=>String(txt||'').split(/\n+/g).map(a=>a.trim()).filter(Boolean).map(a=>`<p>${e(a)}</p>`).join('');
 const featureList=()=>{
  let a=L.db.machines.filter(m=>m.published&&m.status==='available').sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||a.code.localeCompare(b.code));
- return [...new Set([...L.db.featured.map(c=>a.find(m=>m.code===c)).filter(Boolean),...a])].slice(0,6);
+ return [L.showcase,...new Set([...L.db.featured.map(c=>a.find(m=>m.code===c)).filter(Boolean),...a])].slice(0,6);
 };
 L.home=()=>{
  const s=L.db.site,stock=featureList(),srv=services().slice(0,3);

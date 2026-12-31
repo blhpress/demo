@@ -12,6 +12,7 @@ def data(f,mime='image/webp'):
     return 'data:'+mime+';base64,'+b64encode(f.read_bytes()).decode()
 # Keep paths in local records. Resolve them only while rendering an image.
 pool={'assets/'+f.name:data(f) for f in sorted((base/'assets').glob('*.webp'))}
+pool.update({'assets/'+f.name:data(f,'image/jpeg') for f in sorted((base/'assets').glob('xl75-*.jpg'))})
 def script(m):
     path=m[1]
     s=read(path)

@@ -4,7 +4,7 @@
   const esc = val => L.esc(String(val ?? ''));
   const icon = (name, size = 19) => L.icon(name, size);
   const count = val => Array.from(val.trim()).length;
-  const published = (db, code) => db.machines.find(m => m.published && m.code === code);
+  const published = (db, code) => L.buyerMachines(db).find(m => m.published && m.code === code);
   const labels = {
     quote: 'Request a Quote', waitlist: 'Join Waitlist', parts: 'Spare Parts Inquiry',
     find: 'Find a Machine', general: 'General Inquiry', similar: 'Find a Similar Machine',
@@ -19,7 +19,12 @@
     service: 'Tell us what you need and where the machine is located.',
     general: 'Leave your question and a way to reach you.'
   };
-  const intentFor = {available:'quote', reserved:'waitlist', sold:'similar'};
+  const quickRequests = [
+    ['Price','Please quote your asking price.'],
+    ['Running video','Could you share a video of the machine running?'],
+    ['Inspection','Could we arrange an inspection?']
+  ];
+  const intentFor = {preview:'quote', available:'quote', reserved:'waitlist', sold:'similar'};
   const fields = ['name', 'email', 'country', 'company', 'whatsapp', 'partModel', 'partNumber', 'message'];
   const empty = () => Object.fromEntries(fields.map(f => [f, '']));
   const requiredMark = '<i class="iq-required" aria-hidden="true">*</i> <small>Required</small>';
@@ -120,7 +125,7 @@
     return `${plain ? `<div class="iq-switch" role="group" aria-label="Request type">${['find','general'].map(k =>
       `<button type="button" data-iq-mode="${k}" aria-pressed="${k === intent}">${labels[k]}</button>`).join('')}</div>` : ''}
       <h2>${plain ? (intent==='find' ? 'What are you looking for?' : 'How can we help?') : labels[intent]}</h2>
-      ${m ? `<p class="iq-intro"><strong>${esc(m.title)}</strong> · ${intent === 'similar' ? 'Reference' : 'Ref.'} ${esc(m.code)}</p>` : ''}
+      ${m ? `<p class="iq-intro"><strong>${esc(m.title)}</strong> ${m.status==='preview' ? '· '+esc(m.year) : '· '+(intent==='similar'?'Reference':'Ref.')+' '+esc(m.code)}</p>` : ''}
       ${ctx.service ? `<p class="iq-intro"><strong>${esc(ctx.service)}</strong></p>` : ''}
       <p class="iq-intro">${prompts[intent]}</p>
       <form class="iq-form" novalidate aria-label="${labels[intent]}" method="post">
@@ -132,6 +137,9 @@
         ${parts ? input('partModel','Machine Brand or Model','text','off',true) + input('partNumber','Part Number') : ''}
         <div class="iq-field iq-wide">
           <label for="iq-message">Your Requirements ${requiredMark}</label>
+          ${intent==='quote' ? `<div class="iq-quick" role="group" aria-label="Add or remove requests">
+            ${quickRequests.map(([label],index)=>`<button type="button" data-request="${index}" aria-pressed="false" aria-controls="iq-message">${label}</button>`).join('')}
+          </div>` : ''}
           <textarea id="iq-message" name="message" required rows="4" aria-describedby="iq-message-err iq-count"
           placeholder="${parts ? 'Part description, quantity and machine year' : intent === 'find' ? 'Brand, model, sheet size and any other requirements' : 'Enter your requirements here'}">${esc(v.message)}</textarea>
           <output class="iq-remaining" id="iq-count" aria-live="off"></output>${err('message')}
@@ -327,9 +335,26 @@
       out.textContent = left < 0 ? -left + ' over the limit' : left + ' characters remaining';
       out.classList.toggle('iq-over',left < 0);
     };
-    updateCount();
+    const message = form.elements.message;
+    const shortcuts = [...form.querySelectorAll('[data-request]')];
+    function syncMessage() {
+      updateCount();
+      const lines = message.value.split('\n');
+      shortcuts.forEach(btn => btn.setAttribute('aria-pressed',String(lines.includes(quickRequests[btn.dataset.request][1]))));
+    }
+    shortcuts.forEach(btn => btn.onclick = () => {
+      const text = quickRequests[btn.dataset.request][1];
+      const lines = message.value.split('\n');
+      const index = lines.indexOf(text);
+      if (index >= 0) lines.splice(index,1);
+      else if (!lines.at(-1)) lines[lines.length-1] = text;
+      else lines.push(text);
+      message.value = lines.join('\n');
+      message.dispatchEvent(new Event('input',{bubbles:true}));
+    });
+    syncMessage();
     countryPicker(form);
-    form.elements.message.addEventListener('input',updateCount);
+    message.addEventListener('input',syncMessage);
     consent.onchange = () => { ctx.consentAt = consent.checked ? new Date().toISOString() : ''; };
     function edit(e) {
       if (!e.target.name) return;
@@ -422,7 +447,7 @@
       submit.textContent = 'Sending…';
       modes.forEach(b => b.disabled = true);
       form.setAttribute('aria-busy','true');
-      const controls = [...form.querySelectorAll('input,textarea')];
+      const controls = [...form.querySelectorAll('input,textarea,[data-request]')];
       controls.forEach(f => f.disabled = true);
       await new Promise(resolve => setTimeout(resolve,320));
       if (!form.isConnected) return;

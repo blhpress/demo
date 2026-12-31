@@ -2,6 +2,48 @@
   'use strict';
   const L = window.LH;
   L.brands = ['Heidelberg','Koenig & Bauer','Komori','manroland','BOBST','Polar'];
+  L.purchaseFields = [
+    ['production','Production status','生产状态'],
+    ['videoInspection','Video inspection','视频验机条件'],
+    ['delivery','Estimated delivery','预计交付时间']
+  ];
+  // Read-only customer preview. Keep it outside the simulated inventory and
+  // existing browser saves. The model doubles as the route key, not a stock ID.
+  L.showcase = {
+    id:'preview-xl75', code:'XL75-6+L', status:'preview', published:true,
+    brand:'Heidelberg', model:'XL75-6+L', title:'Heidelberg XL75-6+L', year:2015,
+    type:'offset', size:'605 × 750 mm', speed:'18,000 / h', countryOfUse:'Poland',
+    images:['assets/xl75-units.jpg','assets/xl75-line.jpg'],
+    alts:['Heidelberg XL75-6+L printing units, side view','Heidelberg XL75-6+L, wider view of the press line'],
+    configuration:[
+      ["Press control & setup", [
+        "Prinect Press Center",
+        "Autoplate",
+        "Heidelberg Register",
+        "Heidelberg Preset",
+        "Heidelberg Automatic Operation Monitoring",
+        "Heidelberg Standard Specifications"
+      ]],
+      ["Sheet handling & finishing", [
+        "Preset Plus Feeder",
+        "Preset Plus Delivery",
+        "Heidelberg Sidelays",
+        "Heidelberg Statistar",
+        "Heidelberg Powderstar Powder Spray",
+        "Heidelberg Drystar IR Dryer",
+        "Anilox Coating Unit with Chambered Doctor Blade"
+      ]],
+      ["Dampening, cooling & cleaning", [
+        "Alcolor with Vario Damping",
+        "Technotrans Combistar (CAN) refrig with ink temp control",
+        "Programmed roller/blanket/impression cylinder wash via Press Center",
+        "Heidelberg Cleanstar",
+        "Air Supply Cabinet",
+        "Water Supply CAN"
+      ]]
+    ]
+  };
+  L.buyerMachines = db => [L.showcase,...db.machines];
   L.seed = function () {
     const site={
       company:'Dongguan Lihua Printing Equipment Co., Ltd.',
@@ -47,6 +89,10 @@
       return {id:'stock-'+i,code,brand,model,title:brand+' '+model,type:colors?'offset':'postpress',status,year,colors:colors||null,width:w||null,length:h||null,impressions:count,
         perfecting:colors?colors===10:null,coating:colors?(/\+|707|XL 106/.test(model)):null,uv:colors?(i===1?true:null):null,
         country:'China',description,published:true,publishedAt:dt,updatedAt:dt,updatedBy:'陈悦',images:photos.split(' ').map(name=>'assets/'+name+'.webp'),video:i===0?'https://www.youtube.com/watch?v=YhSYQb3DWNM':''}
+    });
+    // Illustrative only. Real listings omit any unconfirmed conditions.
+    Object.assign(machines.find(m=>m.code==='DEMO-A'),{
+      production:'In production',videoInspection:'By appointment',delivery:'To be agreed'
     });
     const users=[['u1','林宁','admin'],['u2','陈悦','editor'],['u3','王晨','sales'],['u4','刘静','sales']].map(([id,name,role])=>({id,name,role,email:id+'@lihua.example',enabled:true}));
     const inquiries = [

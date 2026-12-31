@@ -7,7 +7,7 @@
   const brand = s => clean(s) === 'kba' ? 'Koenig & Bauer' : s;
   const unique = arr => [...new Set(arr.filter(Boolean))].sort((a,b) => a.localeCompare(b, 'en', {numeric:true}));
   const size = 12;
-  const stock = () => L.db.machines.filter(m => m.published && ['available','reserved'].includes(m.status));
+  const stock = () => L.buyerMachines(L.db).filter(m => m.published && ['preview','available','reserved'].includes(m.status));
   const models = (items,b) => unique(items.filter(m => !b || brand(m.brand)===b).map(m=>m.model));
   const url = s => L.url('/machinery', {...s, page:(+s.page>1?s.page:'')});
   const fit = value => [...String(value || '').trim()].slice(0,80).join('');
@@ -31,12 +31,12 @@
   function match(items,s) {
     const q = clean(s.q), exact = q && items.find(m => clean(m.code) === q);
     return items.filter(m =>
-      (exact ? m===exact : clean(m.model).includes(q)) &&
+      (exact ? m===exact : clean(m.model).includes(q) || clean(m.title).includes(q)) &&
       (!s.type || s.type===m.type) && (!s.brand || s.brand===brand(m.brand)) &&
       (!s.model || s.model===m.model) && (!s.from || +m.year >= +s.from) &&
       (!s.to || (+m.year > 0 && +m.year <= +s.to)) &&
       (!s.colors || (m.type==='offset' && m.colors && +m.colors===+s.colors))
-    ).sort((a,b)=>a.status.localeCompare(b.status) ||
+    ).sort((a,b)=>Number(b.status==='preview')-Number(a.status==='preview') || a.status.localeCompare(b.status) ||
       Date.parse(b.publishedAt)-Date.parse(a.publishedAt) || a.code.localeCompare(b.code,'en'));
   }
   function options(list,selected,label) {
@@ -80,7 +80,7 @@
     if(mode==='error') return '<div class="mc-empty" role="alert">'+icon('alert-circle')+'<h2>We couldn’t load the machinery list.</h2><p>Your search and filters are still here.</p><button class="mc-btn" data-retry>Retry</button></div>';
     if(mode==='loading') return '<div class="mc-empty" role="status"><div class="mc-wait"></div><h2>Loading machinery…</h2></div>';
     if(!items.length) return '<div class="mc-empty">'+icon('search')+'<h2>No machines found</h2><p>Try a different model or remove a filter. We can also help you find a machine.</p>'+find+'</div>';
-    return '<div class="mc-grid">'+items.slice((s.page-1)*size,s.page*size).map(m=>L.card(m)).join('')+'</div>'+
+    return '<div class="mc-grid">'+items.slice((s.page-1)*size,s.page*size).map(m=>L.card(m,true)).join('')+'</div>'+
       pageNav(s,pages)+'<div class="mc-note"><div><h2>Looking for a different machine?</h2><p>Tell us which model and specifications you need.</p></div>'+find+'</div>';
   }
   function canonicalize(s,mode) {
@@ -214,12 +214,26 @@
     const pairs=[['Category',types[m.type]],['Manufacturer',brand(m.brand)],['Model',m.model],['Year',m.year || 'Unknown']];
     if(m.type==='offset'){
       if(m.colors) pairs.push(['Colors',m.colors]);
-      if(m.width && m.length) pairs.push(['Max. sheet size',m.width+' × '+m.length+' mm']);
-      if(m.impressions!=null && m.impressions!=='' && Number.isSafeInteger(+m.impressions)) pairs.push(['Impressions',Number(m.impressions).toLocaleString('en-US')]);
+      const {sheet,count}=L.pressSpecs(m);
+      if(sheet) pairs.push(['Max. sheet size',sheet]);
+      if(count!=null) pairs.push(['Impressions',count.toLocaleString('en-US')]);
       for(const [k,name] of [['perfecting','Perfecting'],['coating','Coating'],['uv','UV']]){
         if(typeof m[k]==='boolean') pairs.push([name,m[k]?'Yes':'No']);
       }
     }
+    if(m.size) pairs.push(['Size',m.size]);
+    if(m.speed) pairs.push(['Speed',m.speed]);
+    if(m.countryOfUse) pairs.push(['Country of use',m.countryOfUse]);
+    return specList(pairs);
+  }
+  function purchaseInfo(m){
+    if(m.status==='sold')return '';
+    const rows=L.purchaseFields.map(([key,label])=>[label,m[key]]).filter(([,value])=>value?.trim());
+    if(!rows.length)return '';
+    return '<section class="md-purchase"><h2>Inspection &amp; delivery'+
+      (m.code==='DEMO-A'?' <small>Sample data</small>':'')+'</h2>'+specList(rows)+'</section>';
+  }
+  function specList(pairs){
     return '<dl class="md-list">'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+e(v)+'</dd></div>').join('')+'</dl>';
   }
   function videoLink(value){
@@ -274,6 +288,13 @@
     const text='I’m interested in machine '+m.code+'. '+link;
     return '<a class="mc-btn mc-outline" href="https://wa.me/'+num+'?text='+encodeURIComponent(text)+'" target="_blank" rel="noopener noreferrer">'+icon('brand-whatsapp')+' WhatsApp</a>';
   }
+  function configuration(groups){
+    if(!groups?.length)return '';
+    return '<section class="md-equipment"><h2>Equipment &amp; configuration</h2><div>'+
+      groups.map(([heading,items])=>'<section><h3>'+e(heading)+'</h3><ul>'+
+        items.map(item=>'<li>'+e(item)+'</li>').join('')+'</ul></section>').join('')+
+      '</div></section>';
+  }
   L.detail = m => {
     if(!m?.published) return '<div class="mc mc-wrap"><h1>Page Not Found</h1><a class="mc-link" href="#/machinery">Back to Machinery</a></div>';
     // Keep the listing return path on this specific history entry.
@@ -289,21 +310,23 @@
       <nav class="mc-crumb" aria-label="Machinery"><a data-back href="${e(back)}">${icon('arrow-left')} Back to Machinery</a></nav>
       <div class="md-layout">
         <header class="md-heading">${L.status(m)}<h1>${e(m.title)}</h1>
-          <p class="md-meta">Reference <b>${e(m.code)}</b></p></header>
+          ${m.status==='preview'?'':'<p class="md-meta">Reference <b>'+e(m.code)+'</b></p>'}</header>
         ${gallery(m)}
         <div class="md-data">
           ${note?'<p class="md-note">'+note+'</p>':''}
-          <div class="md-actions"><div class="md-mobile">${primary(m)}</div>${chat(m)}</div>
+          <div class="md-actions">${primary(m)}${chat(m)}</div>
+          ${purchaseInfo(m)}
           <h2>Specifications</h2>${specs(m)}
         </div>
       </div>
       <div id="machine-form" hidden></div>
+      ${configuration(m.configuration)}
       ${paragraphs.length?'<section class="md-config"><h2>Configuration &amp; condition</h2><div>'+paragraphs.map(p=>'<p>'+e(p)+'</p>').join('')+'</div></section>':''}
       ${m.country?'<div class="md-location">'+icon('map-pin')+' Location <strong>'+e(m.country)+'</strong></div>':''}
     </div></article>`;
   };
   function bindDetail(el){
-    const m=L.db.machines.find(item=>item.code===el.dataset.code && item.published);
+    const m=L.buyerMachines(L.db).find(item=>item.code===el.dataset.code && item.published);
     if(!m)return;
     const q=selector=>el.querySelector(selector), all=selector=>el.querySelectorAll(selector);
     const viewer=q('.md-view'), main=q('[data-main]'), large=q('[data-large]'), total=m.images.length;
